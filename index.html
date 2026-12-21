@@ -70,7 +70,7 @@ const DIMP=[['Rapor Pendidikan PAUD','Proses (D.2), kemitraan orang tua, pengelo
 let db,user,dl,me,boss,who=null,year=2027,tab,q='',flt='',names={},claims={},prog={},prof={},set={};
 const plain=d=>JSON.parse(JSON.stringify(d));
 function note(t){let m=$('#msg');if(!m){m=document.createElement('p');m.id='msg';m.className='card';m.setAttribute('role','status');app.prepend(m)}m.textContent=t}
-async function save(path,v){try{const r=db.doc(path);v?await r.set(v):await r.delete();return true}catch(e){note('Gagal menyimpan. Minta admin memeriksa hak akses Anda.');return false}}
+async function save(path,v){if(path.includes('n-_')){note('Lembar kosong tidak disimpan. Pilih nama pengawas pada kotak Tampilkan.');return false}try{const r=db.doc(path);v?await r.set(v):await r.delete();return true}catch(e){note('Gagal menyimpan. Minta admin memeriksa hak akses Anda.');return false}}
 async function col(p){const s=await db.collection(p).get();return Object.fromEntries(s.docs.map(d=>[d.id,plain(d.data())]))}
 async function one(p){const s=await db.doc(p).get();return s.exists?plain(s.data()):null}
 const mine=()=>Object.keys(names).find(k=>names[k].uid===me);
@@ -88,12 +88,21 @@ app.innerHTML=head()+`<div class="card login">${h}</div>`;$('#th').onclick=theme
 const redo=async()=>{await load();who?open(who):gate()};
 if($('#go'))$('#go').onclick=async()=>{if(await save('claims/'+me,{nid:$('#nm').value}))redo()};
 if($('#re'))$('#re').onclick=redo;if($('#cx'))$('#cx').onclick=async()=>{if(await save('claims/'+me,null))redo()}}
-function draw(){const u=names[who],tabs=[...(boss?[['adm','Pengawas'],['opt','Pengaturan']]:[]),...(u?[['prog','Program'],['res','Program resmi'],['lap','Laporan'],['rap','Rapor Pendidikan'],['mutu','Rujukan mutu'],['siklus','Siklus kinerja'],['bina','Sekolah binaan']]:[])];
-app.innerHTML=head()+(u?`<h3>${esc(u.name)}, pengawas ${esc(u.level)}: ${year} terlaksana ${pct(year)}%</h3><nav class="years" aria-label="Pilih tahun">${Array.from({length:19},(_,i)=>2027+i).map(y=>`<button data-y="${y}" class="${y===year?'on':''}"><i><b style="height:${pct(y)}%"></b></i>${y}</button>`).join('')}</nav>`:'')+`<div class="row tabs">${tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'p':''}">${t[1]}</button>`).join('')}</div><section id="v"></section>`;
+function draw(){if(boss){for(const l of ['PAUD','SD','SMP'])names['_'+l]={name:'................',level:l,uid:null,blank:true};if(!names[who]){who='_SD';prog={};prof={}}}
+const u=names[who],tabs=[...(boss?[['adm','Pengawas'],['opt','Pengaturan']]:[]),...(u?[['prog','Program'],['res','Program resmi'],['lap','Laporan'],['rap','Rapor Pendidikan'],['mutu','Rujukan mutu'],['siklus','Siklus kinerja'],['bina','Sekolah binaan']]:[])];
+app.innerHTML=head()+(u&&tab!=='adm'&&tab!=='opt'?`${boss?`<p><label>Tampilkan: <select id="who">${Object.entries(names).map(([k,n])=>`<option value="${esc(k)}" ${k===who?'selected':''}>${n.blank?'Lembar kosong '+n.level:esc(n.name)+' ('+esc(n.level)+')'}</option>`).join('')}</select></label></p>`:''}<h3>${esc(u.name)}, pengawas ${esc(u.level)}: ${year} terlaksana ${pct(year)}%</h3><nav class="years" aria-label="Pilih tahun">${Array.from({length:19},(_,i)=>2027+i).map(y=>`<button data-y="${y}" class="${y===year?'on':''}"><i><b style="height:${pct(y)}%"></b></i>${y}</button>`).join('')}</nav>`:'')+`<div class="row tabs">${tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'p':''}">${t[1]}</button>`).join('')}</div><section id="v"></section>`;
 $('#th').onclick=theme;
 app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{year=+b.dataset.y;draw()});
 app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
+if($('#who'))$('#who').onchange=async e=>{const t=tab;await open(e.target.value);tab=t;draw()};
+if(['prog','res','lap'].includes(tab)&&u&&!u.blank)syncButton();
 ({adm,opt,rap,res,lap,prog:program,mutu,siklus,bina})[tab]($('#v'))}
+function syncButton(){const b=document.createElement('button');b.textContent='Sinkronkan isian contoh ke kolom kosong';$('#v').before(b);
+b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Klik lagi: kolom yang sudah terisi tidak diubah';return}
+const d=prog[year]||{m:{}},tag=x=>x+' (contoh, sesuaikan)';d.m=d.m||{};EX.note.forEach((x,i)=>{d.m[i]={...d.m[i]};d.m[i].note||=tag(x)});
+d.s={...d.s};for(const q of ['1','2']){d.s[q]={...d.s[q]};for(const n of schools()){d.s[q][n]={...d.s[q][n]};for(const f of ['c','k','t'])d.s[q][n][f]||=tag(EX[f])}}
+d.txt={...d.txt};for(const k of ['an','tutup','an0','an1','an2','sim0','sim1','sim2','rek0','rek1','rek2'])d.txt[k]||=tag(EX[k.replace(/\d$/,'')]);
+if(await save(`progress/${uidOf()}/y/${year}`,d)){prog[year]=d;draw();note(schools().length?'Isian contoh disalin. Sesuaikan dengan kondisi sebenarnya.':'Isian contoh disalin. Isi nama sekolah binaan dulu agar hasil per sekolah ikut terisi.')}}}
 function program(v){const d=prog[year]||{m:{}},L={...LV[names[who].level],y:year,z:year+1},now=new Date();
 const rows=MON.map((n,i)=>{const x=d.m[i]||{};return{n,i,x,t:x.plan??PLAN[i].replace(/\{(\w)\}/g,(_,k)=>L[k])}});
 v.innerHTML=`<div class="row"><input id="q" placeholder="Cari kegiatan" value="${esc(q)}"><select id="f"><option value="">Semua bulan</option><option value="0">Belum terlaksana</option><option value="1">Terlaksana</option></select>${dl?'<button id="csv">Unduh CSV</button>':''}</div><div class="grid">`+rows.map(({n,i,x,t})=>`<article class="card ${x.done?'done':''}" data-i="${i}"><h3>${n} ${year}${year===now.getFullYear()&&i===now.getMonth()?' (bulan ini)':''}</h3><label><input type="checkbox" ${x.done?'checked':''}> Terlaksana</label><p><small>Rencana</small><textarea class="r" rows="5">${esc(t)}</textarea><small>Catatan hasil / tautan bukti</small><textarea class="c" rows="2">${esc(x.note)}</textarea></p></article>`).join('')+'</div>';
@@ -195,7 +204,7 @@ function mutu(v){v.innerHTML=table(['Rujukan','Cakupan','Strategi pengawas'],nam
 function siklus(v){v.innerHTML=table(['Tahap','Semester 1','Semester 2','Peran pengawas'],[['Perencanaan','Januari','Juli','Dampingi penyusunan RHK'],['Pelaksanaan','Februari–Mei','Agustus–November','Observasi, coaching, refleksi'],['Penilaian','Juni','Desember','Verifikasi bukti, rekomendasi predikat']])}
 function bina(v){v.innerHTML=`<div class="card"><label for="s">Sekolah binaan (satu per baris)</label><textarea id="s" rows="10">${esc(prof.schools)}</textarea><p><input id="nip" placeholder="NIP Anda" value="${esc(prof.nip)}"> <input id="jab" placeholder="Jabatan, mis. Ahli Madya" value="${esc(prof.jab)}"></p><button class="p" id="k">Simpan</button></div>`;
 $('#k').onclick=async()=>{prof.schools=$('#s').value;prof.nip=$('#nip').value;prof.jab=$('#jab').value;if(await save('progress/'+uidOf(),prof))note('Daftar tersimpan.')}}
-async function adm(v){const req=Object.entries(claims).filter(([,c])=>!c.no&&names[c.nid]&&!names[c.nid].uid),list=Object.entries(names);
+async function adm(v){const req=Object.entries(claims).filter(([,c])=>!c.no&&names[c.nid]&&!names[c.nid].uid),list=Object.entries(names).filter(([,n])=>!n.blank);
 let ps={};try{ps=await user.profiles(req.map(r=>r[0]))}catch(e){}
 v.innerHTML=`<p><button class="p" data-a="demo">Lihat contoh isian lengkap</button></p><h3>Menunggu persetujuan (${req.length})</h3>`+(req.length?table(['Akun','Memilih nama','Keputusan'],req.map(([id,c])=>[esc(ps[id]?.name||'Tanpa nama'),esc(names[c.nid].name),`<button class="p" data-a="ok" data-k="${esc(id)}">Setujui</button> <button data-a="no" data-k="${esc(id)}">Tolak</button>`])):'<p class="mut">Tidak ada permintaan.</p>')+
 `<form class="row" id="d"><input name="n" placeholder="Nama pengawas" required><select name="l"><option>PAUD</option><option>SD</option><option>SMP</option></select><button class="p">Daftarkan nama</button></form>`+

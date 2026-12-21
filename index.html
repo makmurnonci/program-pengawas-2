@@ -1,7 +1,7 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Dashboard Program Pengawas 2027–2045</title>
 <meta name="claude:search" content="Dashboard program tahunan pengawas sekolah PAUD, SD, dan SMP tahun 2027–2045. Admin mendaftarkan pengawas, pengawas masuk dengan akunnya, mencentang kegiatan bulanan dan mencatat hasil.">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.js"></script><script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#eef2f6;--card:#fff;--ink:#14233b;--mut:#5b6b82;--line:#d5deea;--pri:#1d3f72;--gold:#b98218}
@@ -24,6 +24,15 @@ textarea{width:100%;resize:vertical}button{cursor:pointer;font-weight:600}.p{bac
 table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}.scroll{overflow-x:auto}
 .paper{background:#fff;color:#111;border-radius:6px;padding:28px;overflow-x:auto;font:13px/1.5 'Times New Roman',serif}.paper section{margin-bottom:28px}.paper section[data-k=keep]{break-inside:avoid}.paper h2,.paper h3{text-align:center;margin:14px 0 6px}.paper td,.paper th{border:1px solid #444;padding:5px}
 @media print{body{background:#fff}main>*:not(#v),main>section>*:not(.paper){display:none!important}.paper{padding:0;overflow:visible}.card{display:none}tr{break-inside:avoid}}
+main{max-width:1180px;padding:24px 20px}h1,.card h3{font-family:'Fraunces',Georgia,serif}
+.hero{background:linear-gradient(125deg,#0f2244,#1d3f72 60%,#2a548f);color:#fff;padding:26px 30px;border-radius:20px;border-bottom:4px solid var(--gold);box-shadow:0 14px 34px #0f22442e;margin-top:0}.hero h1{font-size:2rem}.hero .mut{color:#e9cf92;letter-spacing:.4px}.hero button{background:#ffffff14;border-color:#ffffff40;color:#fff;border-radius:99px}
+.card{border-radius:18px;padding:20px;box-shadow:0 6px 22px #14233b0f}.card h3{font-size:1.12rem}.done{border-width:1px;border-top:4px solid var(--gold)}
+input,select,textarea{border-radius:10px}textarea{margin:4px 0 10px;line-height:1.6}button{border-radius:10px;transition:box-shadow .15s,border-color .15s}button:hover{border-color:var(--gold);box-shadow:0 4px 12px #14233b1f}
+.years{background:var(--card);border:1px solid var(--line);border-bottom:3px solid var(--gold);border-radius:16px;padding:14px 12px 10px}.years i{border-radius:8px}.years button:hover{box-shadow:none}
+.tabs{flex-wrap:nowrap;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px;gap:2px}.tabs button{border:0;background:none;border-radius:99px;white-space:nowrap;padding:8px 14px}.tabs .p{background:var(--pri);color:#fff}
+.grid{gap:18px}th{font-size:.82rem;color:var(--mut)}.login{border-top:5px solid var(--gold);padding:28px}
+@media(max-width:600px){.hero{padding:20px}.hero h1{font-size:1.45rem}.tabs{border-radius:16px}}
+@media print{.card{box-shadow:none}}
 </style></head><body><main id="app">Memuat…</main>
 <script>
 (()=>{const K='pengawas-data',load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}},put=d=>localStorage.setItem(K,JSON.stringify(d));
@@ -70,7 +79,7 @@ async function load(){names=await col('names');set=await one('config/main')||{};
 if(boss)claims=await col('claims');else{const c=await one('claims/'+me);claims=c?{[me]:c}:{};who=mine()||null}}
 async function open(k){who=k;prog={};const u=uidOf();prog=await col('progress/'+u+'/y');prof=await one('progress/'+u)||{};tab='prog';draw()}
 const pct=y=>Math.round(Object.values(prog[y]?.m||{}).filter(x=>x.done).length/12*100);
-const head=()=>`<div class="row"><div><h1>${esc(set.title||'Program Pengawas Sekolah')}</h1><span class="mut">${esc(set.org||'2027–2045 · PAUD, SD, SMP')}</span></div><span class="sp"></span><button id="th">Ganti tema</button></div>${set.news?`<p class="card done"><b>Pengumuman:</b> ${esc(set.news)}</p>`:''}`;
+const head=()=>`<div class="row hero"><div><h1>${esc(set.title||'Program Pengawas Sekolah')}</h1><span class="mut">${esc(set.org||'2027–2045 · PAUD, SD, SMP')}</span></div><span class="sp"></span><button id="th">Ganti tema</button></div>${set.news?`<p class="card done"><b>Pengumuman:</b> ${esc(set.news)}</p>`:''}`;
 function theme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.th=r.dataset.theme}catch(e){}}
 function gate(){const c=claims[me],free=Object.entries(names).filter(([,n])=>!n.uid);
 let h;if(c&&!c.no&&names[c.nid])h=`<h3>Menunggu persetujuan</h3><p>Permintaan sebagai <b>${esc(names[c.nid].name)}</b> sudah dikirim ke admin.</p><button id="re">Periksa lagi</button><button id="cx">Batalkan</button>`;
@@ -80,7 +89,7 @@ const redo=async()=>{await load();who?open(who):gate()};
 if($('#go'))$('#go').onclick=async()=>{if(await save('claims/'+me,{nid:$('#nm').value}))redo()};
 if($('#re'))$('#re').onclick=redo;if($('#cx'))$('#cx').onclick=async()=>{if(await save('claims/'+me,null))redo()}}
 function draw(){const u=names[who],tabs=[...(boss?[['adm','Pengawas'],['opt','Pengaturan']]:[]),...(u?[['prog','Program'],['res','Program resmi'],['lap','Laporan'],['rap','Rapor Pendidikan'],['mutu','Rujukan mutu'],['siklus','Siklus kinerja'],['bina','Sekolah binaan']]:[])];
-app.innerHTML=head()+(u?`<h3>${esc(u.name)}, pengawas ${esc(u.level)}: ${year} terlaksana ${pct(year)}%</h3><nav class="years" aria-label="Pilih tahun">${Array.from({length:19},(_,i)=>2027+i).map(y=>`<button data-y="${y}" class="${y===year?'on':''}"><i><b style="height:${pct(y)}%"></b></i>${y}</button>`).join('')}</nav>`:'')+`<div class="row">${tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'p':''}">${t[1]}</button>`).join('')}</div><section id="v"></section>`;
+app.innerHTML=head()+(u?`<h3>${esc(u.name)}, pengawas ${esc(u.level)}: ${year} terlaksana ${pct(year)}%</h3><nav class="years" aria-label="Pilih tahun">${Array.from({length:19},(_,i)=>2027+i).map(y=>`<button data-y="${y}" class="${y===year?'on':''}"><i><b style="height:${pct(y)}%"></b></i>${y}</button>`).join('')}</nav>`:'')+`<div class="row tabs">${tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'p':''}">${t[1]}</button>`).join('')}</div><section id="v"></section>`;
 $('#th').onclick=theme;
 app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{year=+b.dataset.y;draw()});
 app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});

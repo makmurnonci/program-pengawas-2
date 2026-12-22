@@ -240,7 +240,7 @@ const put=async c=>{const {old,rapor:_r,pbd:_p,cfg:_c,...base}=prof;if(await sav
 $('#cf').onsubmit=e=>{e.preventDefault();const c={};F.forEach(([k])=>{const x=e.target.querySelector(`[name=${k}]`).value.trim();if(x&&x!==(set[k]||''))c[k]=x});put(c)};
 $('#rs2').onclick=()=>put({})}
 let jur={},fcache={};
-const FMAX=window.__fb?700000:150000,JENIS=['Supervisi manajerial','Supervisi akademik','Pembinaan','Workshop','Pelatihan','Lainnya'];
+const FMAX=window.__fb?700000:150000,JENIS=['Supervisi manajerial','Supervisi akademik','Pembinaan','Pendampingan','Observasi','Refleksi','Evaluasi','Penilaian','Workshop','Pelatihan','Lainnya'];
 const tgl=d=>d?d.split('-').reverse().join('/'):'';
 const sorted=()=>Object.entries(jur).filter(([,e])=>(e.date||'').startsWith(year+'-')).sort((a,b)=>a[1].date.localeCompare(b[1].date));
 const period=p=>sorted().filter(([,e])=>{const m=+e.date.slice(5,7);return p==='0'||(p==='1'?m<=6:m>=7)});

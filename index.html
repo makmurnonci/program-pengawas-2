@@ -45,6 +45,7 @@ const put=(p,v)=>{const N={...M};v===undefined?delete N[p]:N[p]=JSON.parse(JSON.
 const db={doc:p=>({get:async()=>({exists:p in M,data:()=>M[p]}),set:async v=>put(p,v),delete:async()=>put(p)}),
 collection:p=>({get:async()=>({docs:Object.keys(M).filter(k=>k.startsWith(p+'/')&&!k.slice(p.length+1).includes('/')).map(k=>({id:k.slice(p.length+1),data:()=>M[k]}))})})};
 const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove()}};
+if(!Object.keys(M).some(k=>k.startsWith('names/')))M['names/saya']={name:'Pengawas',level:'SD',uid:null};
 window.claude={local:true,use:async n=>n==='db'?db:n==='user'?{id:async()=>'lokal',isOwner:async()=>true}:n==='downloads'?dl:null}}
 </script>
 <script>
@@ -68,7 +69,7 @@ const DIM=[['A. Mutu hasil belajar','Literasi, numerasi, karakter','Bedah capaia
 const DIMP=[['Rapor Pendidikan PAUD','Proses (D.2), kemitraan orang tua, pengelolaan','PBD, Sulingjar, sinkronisasi RKT/RKAS/BOP'],['STPPA dan KSP PAUD','Tingkat pencapaian perkembangan anak','Observasi bermain-belajar, asesmen autentik, transisi ke SD'],['PAUD Berkualitas / PAUD HI','Gizi, tumbuh kembang, sanitasi, keamanan','Koordinasi lintas sektor, audit APE, layanan inklusif'],['Kompetensi dan kinerja PTK','Kualifikasi, Kombel/PKG','Coaching, penilaian kinerja, verifikasi bukti']];
 let db,user,dl,me,boss,who=null,year=2027,tab,q='',flt='',names={},claims={},prog={},prof={},set={};
 const plain=d=>JSON.parse(JSON.stringify(d));
-function note(t){let m=$('#msg');if(!m){m=document.createElement('p');m.id='msg';m.className='card';m.setAttribute('role','status');app.prepend(m)}m.textContent=t}
+function note(t){let m=$('#msg');if(!m){m=document.createElement('p');m.id='msg';m.className='card';m.setAttribute('role','status');app.prepend(m)}m.textContent=t;m.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:20'}
 async function save(path,v){if(path.includes('n-_')){note('Lembar kosong tidak disimpan. Pilih nama pengawas pada kotak Tampilkan.');return false}try{const r=db.doc(path);v?await r.set(v):await r.delete();return true}catch(e){note('Gagal menyimpan. Minta admin memeriksa hak akses Anda.');return false}}
 async function col(p){const s=await db.collection(p).get();return Object.fromEntries(s.docs.map(d=>[d.id,plain(d.data())]))}
 async function one(p){const s=await db.doc(p).get();return s.exists?plain(s.data()):null}
@@ -87,7 +88,7 @@ app.innerHTML=head()+`<div class="card login">${h}${window.claude?.local?'<p><sm
 const redo=async()=>{await load();who?open(who):gate()};
 if($('#go'))$('#go').onclick=async()=>{if(await save('claims/'+me,{nid:$('#nm').value,note:$('#kn').value.trim()}))redo()};
 if($('#re'))$('#re').onclick=redo;if($('#cx'))$('#cx').onclick=async()=>{if(await save('claims/'+me,null))redo()}}
-function draw(){if(boss){for(const l of ['PAUD','SD','SMP'])names['_'+l]={name:'................',level:l,uid:null,blank:true};if(!names[who]){who='_SD';prog={};prof={}}}
+function draw(){if(boss){for(const l of ['PAUD','SD','SMP'])names['_'+l]={name:'................',level:l,uid:null,blank:true};if(!names[who]||names[who].blank){who=Object.keys(names).find(k=>!names[k].blank)||'_SD';prog={};prof={}}}
 const u=names[who],tabs=[...(boss?[['adm','Pengawas'],['opt','Pengaturan']]:[]),...(u?[['bina','Sekolah binaan'],['rap','Rapor Pendidikan'],['jur','Jurnal pembinaan'],['pm','Kerangka PM'],['prog','Program'],['res','Program resmi'],['lap','Laporan'],['mutu','Rujukan mutu'],['siklus','Siklus kinerja'],['cfg','Pengaturan dokumen']]:[])];
 app.innerHTML=`<div class="app"><aside class="side"><div class="brand">${esc(set.title||'Program Kerja Pengawas Sekolah')}<small>${esc(set.org||'2027–2045 · PAUD, SD, SMP')}</small></div>${tabs.map((t,i)=>`<div class="nav-item ${t[0]===tab?'active':''}" data-t="${t[0]}" role="button" tabindex="0"><span class="nav-num">${String(i+1).padStart(2,'0')}</span> ${t[1]}</div>`).join('')}<div class="side-foot"><button id="th">Ganti tema</button></div></aside><div class="mainc">${set.news?`<p class="card done"><b>Pengumuman:</b> ${esc(set.news)}</p>`:''}`+(u&&tab!=='adm'&&tab!=='opt'?`${boss?`<p><label>Tampilkan: <select id="who">${Object.entries(names).map(([k,n])=>`<option value="${esc(k)}" ${k===who?'selected':''}>${n.blank?'Lembar kosong '+n.level:esc(n.name)}</option>`).join('')}</select></label></p>`:''}<h3>${esc(u.name)}, pengawas ${levels().join(', ')}: ${year} terlaksana ${pct(year)}%</h3><nav class="years" aria-label="Pilih tahun">${Array.from({length:19},(_,i)=>2027+i).map(y=>`<button data-y="${y}" class="${y===year?'on':''}"><i><b style="height:${pct(y)}%"></b></i>${y}</button>`).join('')}</nav>`:'')+`<section id="v"></section></div></div>`;
 $('#th').onclick=theme;

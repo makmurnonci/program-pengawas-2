@@ -34,18 +34,29 @@ input,select,textarea{border-radius:10px}textarea{margin:4px 0 10px;line-height:
 @media(max-width:600px){.hero{padding:20px}.hero h1{font-size:1.45rem}.tabs{border-radius:16px}}
 @media print{.card{box-shadow:none}}
 </style></head><body><main id="app">Memuat…</main>
-<script>
-(()=>{const K='pengawas-data',load=()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch(e){return{}}},put=d=>localStorage.setItem(K,JSON.stringify(d));
-const snap=v=>({exists:v!==undefined,data:()=>v});
-const db={doc:p=>({get:async()=>snap(load()[p]),set:async v=>{const d=load();d[p]=v;put(d)},delete:async()=>{const d=load();delete d[p];put(d)}}),
-collection:p=>({get:async()=>({docs:Object.entries(load()).filter(([k])=>k.startsWith(p+'/')&&!k.slice(p.length+1).includes('/')).map(([k,v])=>({id:k.slice(p.length+1),data:()=>v}))})})};
-const role=()=>new Promise(res=>{const r=sessionStorage.getItem('peran');if(r)return res(r);const a=document.getElementById('app');
-a.innerHTML='<div class="card login"><h1>Program Pengawas Sekolah</h1><button class="p" data-r="admin">Masuk sebagai admin</button><button data-r="pengawas">Masuk sebagai pengawas</button><small>Data hanya tersimpan di browser ini.</small></div>';
-a.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{sessionStorage.setItem('peran',b.dataset.r);res(b.dataset.r)})});
-const user={id:role,isOwner:async()=>await role()==='admin',profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:'Pengguna perangkat ini'}]))};
+<script>window.__fb=new Promise(r=>window.__fbReady=r);window.claude={use:n=>window.__fb.then(m=>m[n])};</script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import{initializeFirestore,doc,getDoc,setDoc,deleteDoc,collection,getDocs}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const app=initializeApp({apiKey:"AIzaSyDB8xshyQVDvx9IjZm-JuJVWB9m67nDouE",authDomain:"program-pengawas2.firebaseapp.com",projectId:"program-pengawas2",storageBucket:"program-pengawas2.firebasestorage.app",messagingSenderId:"211443741471",appId:"1:211443741471:web:50676136a0c04fb3a9b62a"});
+const auth=getAuth(app),fs=initializeFirestore(app,{ignoreUndefinedProperties:true}),el=document.getElementById('app');let U=null;
+const first=()=>new Promise(r=>{const o=onAuthStateChanged(auth,u=>{o();r(u)})});
+async function login(){if(U)return U;U=await first();if(U)return U;
+return new Promise(res=>{el.innerHTML='<div class="card login"><h1>Program Pengawas Sekolah</h1><p>Masuk dengan akun Google Anda.</p><button class="p" id="gl">Masuk dengan Google</button><p id="ge" class="mut"></p></div>';
+document.getElementById('gl').onclick=async()=>{try{U=(await signInWithPopup(auth,new GoogleAuthProvider())).user;res(U)}catch(e){document.getElementById('ge').textContent='Masuk gagal ('+(e.code||e.message)+'). Izinkan pop-up dan pastikan domain sudah ditambahkan di Firebase.'}}})}
+function logoutBtn(){if(document.getElementById('lo'))return;const b=document.createElement('button');b.id='lo';b.textContent='Keluar akun Google';b.style.cssText='display:block;margin:16px auto';b.onclick=async()=>{await signOut(auth);location.reload()};document.body.append(b)}
+const db={doc:p=>({get:async()=>{const s=await getDoc(doc(fs,p));return{exists:s.exists(),data:()=>s.data()}},
+set:async v=>{if(/^claims\//.test(p))v={...v,by:(U.displayName||'Tanpa nama')+' ('+(U.email||'')+')'};await setDoc(doc(fs,p),v)},delete:async()=>{await deleteDoc(doc(fs,p))}}),
+collection:p=>({get:async()=>{const q=await getDocs(collection(fs,p));return{docs:q.docs.map(d=>({id:d.id,data:()=>d.data()}))}}})};
+const user={id:async()=>{await login();logoutBtn();return U.uid},
+isOwner:async()=>{await login();let a=(await getDoc(doc(fs,'config/admin'))).data()?.uid;
+if(!a){a=await new Promise(res=>{el.innerHTML='<div class="card login"><h1>Admin belum ditetapkan</h1><p>Jika Anda pemilik dashboard ini, jadikan akun ini admin sekarang.</p><button class="p" id="ad">Jadikan akun ini admin</button><button id="np">Saya pengawas</button></div>';
+document.getElementById('ad').onclick=async()=>{try{await setDoc(doc(fs,'config/admin'),{uid:U.uid,name:U.displayName||'',email:U.email||''});res(U.uid)}catch(e){res(null)}};document.getElementById('np').onclick=()=>res(null)})}
+return a===U.uid},
+profiles:async ids=>{const o={};for(const i of ids){try{o[i]={name:(await getDoc(doc(fs,'claims/'+i))).data()?.by||'Akun Google'}}catch(e){}}return o}};
 const downloads={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}};
-window.claude={use:async n=>({db,user,downloads})[n]};
-addEventListener('DOMContentLoaded',()=>{const b=document.createElement('button');b.textContent='Ganti peran';b.style.cssText='display:block;margin:12px auto';b.onclick=()=>{sessionStorage.removeItem('peran');location.reload()};document.body.append(b)})})();
+window.__fbReady({db,user,downloads});
 </script>
 
 <script>
@@ -83,8 +94,8 @@ const head=()=>`<div class="row hero"><div><h1>${esc(set.title||'Program Pengawa
 function theme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.th=r.dataset.theme}catch(e){}}
 function gate(){const c=claims[me],free=Object.entries(names).filter(([,n])=>!n.uid);
 let h;if(c&&!c.no&&names[c.nid])h=`<h3>Menunggu persetujuan</h3><p>Permintaan sebagai <b>${esc(names[c.nid].name)}</b> sudah dikirim ke admin.</p><button id="re">Periksa lagi</button><button id="cx">Batalkan</button>`;
-else h=`<h3>Pilih nama Anda</h3>${c?.no?'<p>Permintaan sebelumnya ditolak admin. Pilih nama yang sesuai.</p>':''}${free.length?`<select id="nm">${free.map(([k,n])=>`<option value="${esc(k)}">${esc(n.name)}</option>`).join('')}</select><button class="p" id="go">Kirim ke admin</button>`:'<p>Belum ada nama yang tersedia. Hubungi admin.</p>'}`;
-app.innerHTML=head()+`<div class="card login">${h}</div>`;$('#th').onclick=theme;
+else h=`<h3>Pilih nama Anda</h3>${c?.no?'<p>Permintaan sebelumnya ditolak admin. Pilih nama yang sesuai.</p>':''}${free.length?`<select id="nm">${free.map(([k,n])=>`<option value="${esc(k)}">${esc(n.name)}</option>`).join('')}</select><button class="p" id="go">Kirim ke admin</button>`:'<p>Belum ada nama yang tersedia. Kemungkinan: admin belum mendaftarkan nama Anda, nama sudah dipakai akun lain (minta admin menekan Cabut akses), atau Anda membuka versi di perangkat lain yang datanya terpisah.</p>'}`;
+app.innerHTML=head()+`<div class="card login">${h}${window.claude?.local?'<p><small>Peringatan: versi ini menyimpan data hanya di browser ini, sehingga nama yang didaftarkan admin di perangkat lain tidak akan muncul. Gunakan versi Claude untuk banyak pengawas.</small></p>':''}</div>`;$('#th').onclick=theme;
 const redo=async()=>{await load();who?open(who):gate()};
 if($('#go'))$('#go').onclick=async()=>{if(await save('claims/'+me,{nid:$('#nm').value}))redo()};
 if($('#re'))$('#re').onclick=redo;if($('#cx'))$('#cx').onclick=async()=>{if(await save('claims/'+me,null))redo()}}

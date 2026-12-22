@@ -103,14 +103,14 @@ const redo=async()=>{await load();who?open(who):gate()};
 if($('#go'))$('#go').onclick=async()=>{if(await save('claims/'+me,{nid:$('#nm').value,note:$('#kn').value.trim()}))redo()};
 if($('#re'))$('#re').onclick=redo;if($('#cx'))$('#cx').onclick=async()=>{if(await save('claims/'+me,null))redo()}}
 function draw(){if(boss){for(const l of ['PAUD','SD','SMP'])names['_'+l]={name:'................',level:l,uid:null,blank:true};if(!names[who]){who='_SD';prog={};prof={}}}
-const u=names[who],tabs=[...(boss?[['adm','Pengawas'],['opt','Pengaturan']]:[]),...(u?[['bina','Sekolah binaan'],['rap','Rapor Pendidikan'],['prog','Program'],['res','Program resmi'],['lap','Laporan'],['mutu','Rujukan mutu'],['siklus','Siklus kinerja']]:[])];
+const u=names[who],tabs=[...(boss?[['adm','Pengawas'],['opt','Pengaturan']]:[]),...(u?[['bina','Sekolah binaan'],['rap','Rapor Pendidikan'],['prog','Program'],['res','Program resmi'],['lap','Laporan'],['mutu','Rujukan mutu'],['siklus','Siklus kinerja'],['cfg','Pengaturan dokumen']]:[])];
 app.innerHTML=head()+(u&&tab!=='adm'&&tab!=='opt'?`${boss?`<p><label>Tampilkan: <select id="who">${Object.entries(names).map(([k,n])=>`<option value="${esc(k)}" ${k===who?'selected':''}>${n.blank?'Lembar kosong '+n.level:esc(n.name)}</option>`).join('')}</select></label></p>`:''}<h3>${esc(u.name)}, pengawas ${levels().join(', ')}: ${year} terlaksana ${pct(year)}%</h3><nav class="years" aria-label="Pilih tahun">${Array.from({length:19},(_,i)=>2027+i).map(y=>`<button data-y="${y}" class="${y===year?'on':''}"><i><b style="height:${pct(y)}%"></b></i>${y}</button>`).join('')}</nav>`:'')+`<div class="row tabs">${tabs.map(t=>`<button data-t="${t[0]}" class="${t[0]===tab?'p':''}">${t[1]}</button>`).join('')}</div><section id="v"></section>`;
 $('#th').onclick=theme;
 app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{year=+b.dataset.y;draw()});
 app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
 if($('#who'))$('#who').onchange=async e=>{const t=tab;await open(e.target.value);tab=t;draw()};
 if(['prog','res','lap'].includes(tab)&&u&&!u.blank)syncButton();
-({adm,opt,rap,res,lap,prog:program,mutu,siklus,bina})[tab]($('#v'))}
+({adm,opt,cfg,rap,res,lap,prog:program,mutu,siklus,bina})[tab]($('#v'))}
 function syncButton(){const b=document.createElement('button');b.textContent='Sinkronkan isian contoh ke kolom kosong';$('#v').before(b);
 b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Klik lagi: kolom yang sudah terisi tidak diubah';return}
 const d=prog[year]||{m:{}},tag=x=>x+' (contoh, sesuaikan)';d.m=d.m||{};EX.note.forEach((x,i)=>{d.m[i]={...d.m[i]};d.m[i].note||=tag(x)});
@@ -136,7 +136,7 @@ const dots=s=>esc(s||'........................');
 function months(){const L={...mix(),y:year,z:year+1};return MON.map((n,i)=>{const x=prog[year]?.m?.[i]||{};return{n,x,t:x.plan??PLAN[i].replace(/\{(\w)\}/g,(_,k)=>L[k])}})}
 const grid=(h,r)=>`<table border="1" cellspacing="0" cellpadding="4" width="100%"><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${r.map(a=>`<tr>${a.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
 const title=t=>`<h2>${t}<br>JENJANG ${esc(names[who].level)} TAHUN ${year}</h2><p style="text-align:center">${esc(set.org||'Dinas Pendidikan')}</p>`+grid(['Identitas','Keterangan'],[['Nama pengawas',esc(names[who].name)],['NIP',dots(prof.nip)],['Jabatan',dots(prof.jab)],['Sekolah binaan',schools().map(esc).join('<br>')||'Belum diisi']]);
-const sign=()=>`<br><table width="100%"><tr><td>Mengetahui,<br>Kepala Dinas<br><br><br><br><b>${dots(set.kadis)}</b><br>NIP ${dots(set.nipk)}</td><td>${dots(set.kota)}, ................ ${year}<br>Pengawas Sekolah<br><br><br><br><b>${esc(names[who].name)}</b><br>NIP ${dots(prof.nip)}</td></tr></table>`;
+const sign=()=>`<br><table width="100%"><tr><td>Mengetahui,<br>Kepala Dinas<br><br><br><br><b>${dots(cf('kadis'))}</b><br>NIP ${dots(cf('nipk'))}</td><td>${dots(cf('kota'))}, ................ ${year}<br>Pengawas Sekolah<br><br><br><br><b>${esc(names[who].name)}</b><br>NIP ${dots(prof.nip)}</td></tr></table>`;
 const rapor=()=>schools().flatMap(s=>(prof.rapor?.[year]?.[s]||'').split('\n').filter(l=>l.trim()).map(l=>[s,...l.split('|').map(x=>x.trim())]));
 const prior=()=>rapor().filter(r=>/kurang|rendah|sedang/i.test(r[3]||''));
 const pbdList=()=>schools().flatMap(s=>(prof.pbd?.[year]?.[s]||[]).map(x=>({s,...x})));
@@ -187,10 +187,10 @@ const ol=a=>`<ol>${a.map(t=>`<li>${t}</li>`).join('')}</ol>`;
 const H=t=>`<h3>${t}</h3>`,S=t=>`<p><b>${t}</b></p>`;
 const BR='<br clear="all" style="page-break-before:always">';
 const txt=(k,def)=>esc(prog[year]?.txt?.[k]||def).replace(/\n/g,'<br>');
-function doc(judul,def,bab,kk){const u=names[who],org=esc(set.org||'Dinas Pendidikan');
+function doc(judul,def,bab,kk){const u=names[who],org=esc(cf('org')||'Dinas Pendidikan');
 const cover=`<div style="text-align:center"><br><br><h2>${judul}<br>JENJANG ${levels().join(', ')}<br>TAHUN ${year}</h2><br><br><br><p>Disusun oleh:</p><p><b>${esc(u.name)}</b><br>NIP ${dots(prof.nip)}<br>Pengawas Sekolah</p><br><br><br><h3>${org.toUpperCase()}<br>TAHUN ${year}</h3></div>`;
 const sah=H('LEMBAR PENGESAHAN')+P(`${judul} jenjang ${levels().join(', ')} tahun ${year} yang disusun oleh ${esc(u.name)} telah diperiksa dan disahkan untuk digunakan sebagaimana mestinya.`)+sign();
-const kata=H('KATA PENGANTAR')+P(...(prog[year]?.txt?.[kk]||def).split('\n').filter(x=>x.trim()).map(esc))+`<p style="text-align:right">${dots(set.kota)}, ................ ${year}<br><br><br>${esc(u.name)}</p>`;
+const kata=H('KATA PENGANTAR')+P(...(prog[year]?.txt?.[kk]||def).split('\n').filter(x=>x.trim()).map(esc))+`<p style="text-align:right">${dots(cf('kota'))}, ................ ${year}<br><br><br>${esc(u.name)}</p>`;
 const isi=H('DAFTAR ISI')+['Lembar Pengesahan','Kata Pengantar','Daftar Isi',...bab.map(b=>b[0])].map(t=>`<p>${t}</p>`).join('');
 const sec=(h,k)=>`<section data-k="${k}">${h}</section>`;
 return sec(cover,'cover')+sec(sah,'keep')+sec(kata,'')+sec(isi,'toc')+bab.map((b,i)=>sec(H(b[0])+b[1],/PENUTUP/.test(b[0])?'keep':i?'flow':'')).join('')}
@@ -227,6 +227,12 @@ v.querySelectorAll('details').forEach(d=>d.ontoggle=()=>opened[d.open?'add':'del
 $('#per').value=per;$('#per').onchange=e=>{per=e.target.value;lap(v)};
 v.querySelectorAll('textarea[data-f]').forEach(a=>a.onchange=async()=>{const d=prog[year]||(prog[year]={m:{}}),n=sc[a.dataset.i];d.s=d.s||{};d.s[per]=d.s[per]||{};d.s[per][n]={...d.s[per][n],[a.dataset.f]:a.value};if(await save(`progress/${uidOf()}/y/${year}`,d)){const y=scrollY;lap(v);scrollTo(0,y)}});
 form(v,[['kplap'+per,'Kata pengantar',KPL(name)],['hukum','Dasar hukum (satu per baris, bisa ditambah)',hukumDef()],['an'+per,'Analisis pengawas'],['sim'+per,'Kesimpulan'],['rek'+per,'Rekomendasi']],lap);bar(v,'laporan-'+name.toLowerCase().replace(' ','-')+'-'+year)}
+const cf=k=>prof.cfg?.[k]||set[k]||'';
+function cfg(v){const F=[['org','Nama dinas / instansi'],['kadis','Nama Kepala Dinas'],['nipk','NIP Kepala Dinas'],['kota','Kota penandatanganan']];
+v.innerHTML=`<form class="card" id="cf"><p class="mut">Isi awalnya dari admin. Perubahan di sini hanya berlaku untuk dokumen Anda sendiri.</p>${F.map(([k,l])=>`<p><label>${l}<br><input name="${k}" size="50" value="${esc(cf(k))}"></label></p>`).join('')}<button class="p">Simpan</button> <button type="button" id="rs2">Kembalikan ke pengaturan admin</button></form>`;
+const put=async c=>{const {old,rapor:_r,pbd:_p,cfg:_c,...base}=prof;if(await save('progress/'+uidOf(),{...base,...old,cfg:c})){prof.cfg=c;draw();note('Pengaturan dokumen tersimpan.')}};
+$('#cf').onsubmit=e=>{e.preventDefault();const c={};F.forEach(([k])=>{const x=e.target.querySelector(`[name=${k}]`).value.trim();if(x&&x!==(set[k]||''))c[k]=x});put(c)};
+$('#rs2').onclick=()=>put({})}
 function mutu(v){v.innerHTML=table(['Rujukan','Cakupan','Strategi pengawas'],refs())}
 function siklus(v){v.innerHTML=table(['Tahap','Semester 1','Semester 2','Peran pengawas'],[['Perencanaan','Januari','Juli','Dampingi penyusunan RHK'],['Pelaksanaan','Februari–Mei','Agustus–November','Observasi, coaching, refleksi'],['Penilaian','Juni','Desember','Verifikasi bukti, rekomendasi predikat']])}
 function bina(v){v.innerHTML=`<div class="card"><label for="s">Sekolah binaan, satu per baris (boleh campur TK, SD, SMP). Jenjang dikenali dari nama, atau tulis: Nama | SD</label><textarea id="s" rows="10">${esc(prof.schools)}</textarea><p><label>Nama lengkap dan gelar<br><input id="nama" size="45" placeholder="Contoh: Dr. Nama Lengkap, S.Pd., M.Pd." value="${esc(prof.nama||(names[who].blank?'':names[who].name))}"></label></p><p><label>NIP<br><input id="nip" size="28" value="${esc(prof.nip)}"></label></p><p><label>Jabatan<br><input id="jab" size="45" value="${esc(prof.jab)}"></label></p><button class="p" id="k">Simpan</button></div>`;

@@ -240,7 +240,7 @@ const put=async c=>{const {old,rapor:_r,pbd:_p,cfg:_c,...base}=prof;if(await sav
 $('#cf').onsubmit=e=>{e.preventDefault();const c={};F.forEach(([k])=>{const x=e.target.querySelector(`[name=${k}]`).value.trim();if(x&&x!==(set[k]||''))c[k]=x});put(c)};
 $('#rs2').onclick=()=>put({})}
 let jur={},fcache={};
-const FMAX=window.__fb?700000:150000,JENIS=['Observasi pembelajaran','Coaching dan pendampingan','Kunjungan sekolah','Lokakarya, KKG atau KKKS','Rapat koordinasi','Lainnya'];
+const FMAX=window.__fb?700000:150000,JENIS=['Supervisi manajerial','Supervisi akademik','Pembinaan','Workshop','Pelatihan','Lainnya'];
 const tgl=d=>d?d.split('-').reverse().join('/'):'';
 const sorted=()=>Object.entries(jur).filter(([,e])=>(e.date||'').startsWith(year+'-')).sort((a,b)=>a[1].date.localeCompare(b[1].date));
 const period=p=>sorted().filter(([,e])=>{const m=+e.date.slice(5,7);return p==='0'||(p==='1'?m<=6:m>=7)});
@@ -259,7 +259,7 @@ f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.p');b.disabled
 for(const file of F('f').files){try{const pdf=file.type==='application/pdf',r=pdf?await toPdfFile(file):await toImg(file),id=crypto.randomUUID();if(!await save(`progress/${uidOf()}/f/${id}`,{name:file.name,type:pdf?'pdf':'img',...r}))throw 0;fcache[id]={data:r.data};en.files.push({id,name:file.name,type:pdf?'pdf':'img',w:r.w,h:r.h})}catch(x){skip.push(file.name)}}
 if(await save(`progress/${uidOf()}/k/${eid}`,en)){jur[eid]=en;jurTab(v);note('Kegiatan tersimpan.'+(skip.length?` Tidak terunggah (terlalu besar atau tidak terbaca): ${skip.join(', ')}.`:''))}else b.disabled=false};
 $('#jl').onclick=async e=>{const a=e.target.dataset.a,id=e.target.closest('[data-e]')?.dataset.e;if(!a)return;
-if(a==='ub'){edit=id;const j=jur[id];F('s').value=j.s;F('d').value=j.date;F('j').value=j.j;F('u').value=j.u;F('t').value=j.t||'';$('#jh').textContent='Ubah kegiatan (foto lama tetap tersimpan)';$('#jc').hidden=false;scrollTo(0,0)}
+if(a==='ub'){edit=id;const j=jur[id];F('s').value=j.s;F('d').value=j.date;if(!JENIS.includes(j.j))F('j').add(new Option(j.j));F('j').value=j.j;F('u').value=j.u;F('t').value=j.t||'';$('#jh').textContent='Ubah kegiatan (foto lama tetap tersimpan)';$('#jc').hidden=false;scrollTo(0,0)}
 if(a==='hp'){if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Klik lagi untuk menghapus';return}
 for(const x of jur[id].files||[])await save(`progress/${uidOf()}/f/${x.id}`,null);if(await save(`progress/${uidOf()}/k/${id}`,null)){delete jur[id];list()}}};
 $('#jc').onclick=()=>jurTab(v);list()}

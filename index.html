@@ -266,10 +266,20 @@ const bab=[['BAB I PENDAHULUAN',S('A. Latar Belakang')+P(`Laporan ini merupakan 
 ['BAB V KESIMPULAN DAN REKOMENDASI',S('A. Kesimpulan')+P(txt('sim'+per,`Keterlaksanaan program ${name.toLowerCase()} mencapai ${pc}%.`))+S('B. Rekomendasi dan tindak lanjut')+(prog[year]?.txt?.['rek'+per]?P(txt('rek'+per)):some(list('t'),'Belum ada tindak lanjut yang dicatat.'))],
 ['BAB VI PENUTUP',P('Demikian laporan ini disusun sebagai bahan evaluasi dan perbaikan mutu pembinaan pada periode berikutnya.')+sign()],
 ['LAMPIRAN',P('Dokumentasi kegiatan, daftar hadir, instrumen supervisi, dan bukti dukung.')+docs+raporLamp()]];
-v.innerHTML=`<div class="row tools"><select id="per"><option value="1">Semester I</option><option value="2">Semester II</option><option value="0">Tahunan</option></select></div>`+(per==='0'?'':`<div class="grid">${sc.map((n,i)=>`<details class="card" data-n="${i}" ${opened.has(n)?'open':''}><summary><b>${esc(n)}</b></summary>${F.map(([f,l])=>`<small>${l}</small><textarea data-i="${i}" data-f="${f}">${esc(val(per,n,f))}</textarea>`).join('')}</details>`).join('')||'<p class="card">Isi dulu nama sekolah di tab Sekolah binaan.</p>'}</div><br>`)+'<div class="paper">'+doc('LAPORAN '+name+' PENGAWASAN SEKOLAH',KPL(name),bab,'kplap'+per)+'</div>';
+v.innerHTML=`<div class="row tools"><select id="per"><option value="1">Semester I</option><option value="2">Semester II</option><option value="0">Tahunan</option></select></div>`+(per==='0'?'':`<div class="grid">${sc.map((n,i)=>`<details class="card" data-n="${i}" ${opened.has(n)?'open':''}><summary><b>${esc(n)}</b></summary>${F.map(([f,l])=>`<small>${l}</small><textarea rows="4" data-i="${i}" data-f="${f}">${esc(val(per,n,f))}</textarea>`).join('')}<p class="row"><button type="button" class="p" data-simpan="${i}">Simpan ke Laporan</button> <button type="button" data-kosong="${i}">Kosongkan</button></p><small class="st" role="status"></small></details>`).join('')||'<p class="card">Isi dulu nama sekolah di tab Sekolah binaan.</p>'}</div><br>`)+'<div class="paper">'+doc('LAPORAN '+name+' PENGAWASAN SEKOLAH',KPL(name),bab,'kplap'+per)+'</div>';
 v.querySelectorAll('details').forEach(d=>d.ontoggle=()=>opened[d.open?'add':'delete'](sc[d.dataset.n]));
 $('#per').value=per;$('#per').onchange=e=>{per=e.target.value;lap(v)};
-v.querySelectorAll('textarea[data-f]').forEach(a=>a.onchange=async()=>{const d=prog[year]||(prog[year]={m:{}}),n=sc[a.dataset.i];d.s=d.s||{};d.s[per]=d.s[per]||{};d.s[per][n]={...d.s[per][n],[a.dataset.f]:a.value};if(await save(`progress/${uidOf()}/y/${year}`,d)){const y=scrollY;lap(v);scrollTo(0,y)}});
+const simpan=async i=>{const d=prog[year]||(prog[year]={m:{}}),n=sc[i],o={};v.querySelectorAll(`textarea[data-i="${i}"]`).forEach(a=>o[a.dataset.f]=a.value.trim());
+d.s=d.s||{};d.s[per]=d.s[per]||{};const lama=d.s[per][n];d.s[per][n]={...lama,...o};
+if(await save(`progress/${uidOf()}/y/${year}`,d)){
+// isian sekolah lain yang belum disimpan dipertahankan
+const y=scrollY,draf=[...v.querySelectorAll('textarea[data-f]')].map(a=>a.value);await lap(v);
+v.querySelectorAll('textarea[data-f]').forEach((a,j)=>{a.value=draf[j]});v.querySelector(`[data-n="${i}"] .st`).textContent='Tersimpan dan masuk ke Laporan.';scrollTo(0,y)}
+else d.s[per][n]=lama};
+v.querySelectorAll('[data-simpan]').forEach(b=>b.onclick=()=>simpan(b.dataset.simpan));
+v.querySelectorAll('[data-kosong]').forEach(b=>b.onclick=()=>{if(!b.dataset.yakin){b.dataset.yakin=1;b.textContent='Klik lagi untuk mengosongkan';return}
+v.querySelectorAll(`textarea[data-i="${b.dataset.kosong}"]`).forEach(a=>a.value='');simpan(b.dataset.kosong)});
+v.querySelectorAll('textarea[data-f]').forEach(a=>a.oninput=()=>a.closest('details').querySelector('.st').textContent='Belum disimpan.');
 form(v,[['kplap'+per,'Kata pengantar',KPL(name)],['hukum','Dasar hukum (satu per baris, bisa ditambah)',hukumDef()],['an'+per,'Analisis pengawas'],['sim'+per,'Kesimpulan'],['rek'+per,'Rekomendasi']],lap);bar(v,'laporan-'+name.toLowerCase().replace(' ','-')+'-'+year)}
 const cf=k=>prof.cfg?.[k]||set[k]||'';
 function cfg(v){const F=[['org','Nama dinas / instansi'],['kadis','Nama Kepala Dinas'],['nipk','NIP Kepala Dinas'],['kota','Kota penandatanganan']];

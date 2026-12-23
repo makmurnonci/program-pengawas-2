@@ -50,7 +50,10 @@ if(FIREBASE_CONFIG.apiKey){window.__fb=true;firebase.initializeApp(FIREBASE_CONF
 const au=firebase.auth(),fs=firebase.firestore(),un=d=>d.j?JSON.parse(d.j):d;
 const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:50;display:none;place-content:center;background:#1f3d33';
 const btn=document.createElement('button');btn.type='button';btn.textContent='Masuk dengan akun Google';btn.style.cssText='padding:14px 22px;font-size:16px';
-btn.onclick=()=>au.signInWithPopup(Object.assign(new firebase.auth.GoogleAuthProvider(),{customParameters:{prompt:'select_account'}})).catch(e=>alert('Gagal masuk: '+e.message));box.append(btn);
+btn.onclick=async()=>{if(btn.disabled)return;btn.disabled=true;btn.textContent='Membuka login…';
+try{await au.signInWithPopup(Object.assign(new firebase.auth.GoogleAuthProvider(),{customParameters:{prompt:'select_account'}}))}
+catch(e){if(!['auth/cancelled-popup-request','auth/popup-closed-by-user'].includes(e.code))alert(e.code==='auth/popup-blocked'?'Jendela login diblokir. Izinkan pop-up untuk situs ini, lalu coba lagi.':'Gagal masuk: '+e.message)}
+btn.disabled=false;btn.textContent='Masuk dengan akun Google'};box.append(btn);
 const out=document.createElement('button');out.type='button';out.textContent='Keluar akun';out.style.cssText='position:fixed;right:10px;top:10px;z-index:40;display:none';out.onclick=()=>au.signOut().then(()=>location.reload());
 document.addEventListener('DOMContentLoaded',()=>document.body.append(box,out));
 const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.setPersistence(firebase.auth.Auth.Persistence.NONE).then(()=>au.signOut()).then(()=>au.onAuthStateChanged(u=>{box.style.display=u?'none':'grid';out.style.display=u?'block':'none';if(u){ok(u);watch(u)}}))));

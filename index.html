@@ -39,6 +39,27 @@ input,select,textarea{border-radius:10px}textarea{margin:4px 0 10px;line-height:
 @media(max-width:820px){.app{grid-template-columns:1fr}.side{position:static;height:auto;display:flex;overflow-x:auto;gap:4px;padding:10px}.side .brand{display:none}.nav-item{white-space:nowrap}.side-foot{margin:0;padding:0;border:0}.mainc{padding:18px 14px 60px}}
 @media print{.side{display:none}.app{display:block}}
 </style></head><body><main id="app">Memuat…</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// ===== ISI DUA BAGIAN INI =====
+const FIREBASE_CONFIG={apiKey:"",authDomain:"",projectId:"",appId:""};
+const EMAIL_ADMIN="emailadmin@gmail.com";
+// ==============================
+if(FIREBASE_CONFIG.apiKey){window.__fb=true;firebase.initializeApp(FIREBASE_CONFIG);
+const au=firebase.auth(),fs=firebase.firestore(),un=d=>d.j?JSON.parse(d.j):d;
+const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:50;display:none;place-content:center;background:#1f3d33';
+const btn=document.createElement('button');btn.type='button';btn.textContent='Masuk dengan akun Google';btn.style.cssText='padding:14px 22px;font-size:16px';
+btn.onclick=()=>au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert('Gagal masuk: '+e.message));box.append(btn);
+const out=document.createElement('button');out.type='button';out.textContent='Keluar akun';out.style.cssText='position:fixed;right:10px;top:10px;z-index:40;display:none';out.onclick=()=>au.signOut().then(()=>location.reload());
+document.addEventListener('DOMContentLoaded',()=>document.body.append(box,out));
+const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.onAuthStateChanged(u=>{box.style.display=u?'none':'grid';out.style.display=u?'block':'none';if(u)ok(u)})));
+const db={doc:p=>({get:async()=>{const d=await fs.doc(p).get();return{exists:d.exists,data:()=>un(d.data())}},set:v=>fs.doc(p).set({j:JSON.stringify(v)}),delete:()=>fs.doc(p).delete()}),
+collection:p=>({get:async()=>({docs:(await fs.collection(p).get()).docs.map(d=>({id:d.id,data:()=>un(d.data())}))})})};
+const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove()}};
+window.claude={use:async n=>{const u=await login;return n==='db'?db:n==='user'?{id:async()=>u.uid,isOwner:async()=>u.emailVerified&&u.email===EMAIL_ADMIN}:n==='downloads'?dl:null}}}
+</script>
 <script>
 if(!window.claude?.use){let M={};try{M=JSON.parse(localStorage.getItem('pengawas')||'{}')}catch(e){}
 const put=(p,v)=>{const N={...M};v===undefined?delete N[p]:N[p]=JSON.parse(JSON.stringify(v));try{localStorage.setItem('pengawas',JSON.stringify(N))}catch(e){if(e.name==='QuotaExceededError')throw e}M=N};

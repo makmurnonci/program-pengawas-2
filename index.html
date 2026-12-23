@@ -150,7 +150,7 @@ const dipilih=m=>actsOf(m).filter(a=>st(a.id).pick);
 const JP4=['Pemantauan','Pembinaan','Observasi','Monitoring'];
 function hias(v,d){const simpan=()=>{prog[year]=d;return save(`progress/${uidOf()}/y/${year}`,d)},ubah=(k,o)=>{d.pk={...d.pk,[k]:{...st(k),...o}}};
 v.querySelectorAll('.act input[data-a]').forEach(c=>{const k=c.dataset.a,p=st(k),m=+(d.mv?.[k]??k.split(':')[0]),row=c.closest('.act');c.setAttribute('aria-label','Masukkan ke program');row.style.flexWrap='wrap';
-row.insertAdjacentHTML('beforeend',`<div class="pk" style="flex-basis:100%;margin:2px 0 10px 24px"><label style="display:block"><small>Bulan</small> <select class="bl">${MON.map((n,i)=>`<option value="${i}" ${i===m?'selected':''}>${n}</option>`).join('')}</select></label>`+'</div>');
+row.querySelector('details').insertAdjacentHTML('beforeend',`<div class="pk" style="margin:6px 0"><label style="display:block"><small>Pindahkan ke bulan</small> <select class="bl">${MON.map((n,i)=>`<option value="${i}" ${i===m?'selected':''}>${n}</option>`).join('')}</select></label>`+'</div>');
 row.querySelector('.bl').onchange=async e=>{d.mv={...d.mv,[k]:+e.target.value};if(await simpan())program(v)}})}
 const STS=['Belum dilaksanakan','Sedang berjalan','Terlaksana'],ISI=[['tm','Temuan'],['pb','Pembinaan'],['tl','Tindak lanjut']];
 let pkBuka='',pkSek={};

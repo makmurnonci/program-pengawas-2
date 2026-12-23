@@ -43,9 +43,8 @@ input,select,textarea{border-radius:10px}textarea{margin:4px 0 10px;line-height:
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-// ===== ISI DUA BAGIAN INI =====
+// ===== ISI BAGIAN INI =====
 const FIREBASE_CONFIG={apiKey:"",authDomain:"",projectId:"",appId:""};
-const EMAIL_ADMIN="emailadmin@gmail.com";
 // ==============================
 if(FIREBASE_CONFIG.apiKey){window.__fb=true;firebase.initializeApp(FIREBASE_CONFIG);
 const au=firebase.auth(),fs=firebase.firestore(),un=d=>d.j?JSON.parse(d.j):d;
@@ -58,7 +57,8 @@ const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.
 const db={doc:p=>({get:async()=>{const d=await fs.doc(p).get();return{exists:d.exists,data:()=>un(d.data())}},set:v=>fs.doc(p).set({j:JSON.stringify(v)}),delete:()=>fs.doc(p).delete()}),
 collection:p=>({get:async()=>({docs:(await fs.collection(p).get()).docs.map(d=>({id:d.id,data:()=>un(d.data())}))})})};
 const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove()}};
-window.claude={use:async n=>{const u=await login;return n==='db'?db:n==='user'?{id:async()=>u.uid,isOwner:async()=>u.emailVerified&&u.email===EMAIL_ADMIN}:n==='downloads'?dl:null}}}
+window.claude={use:async n=>{const u=await login;return n==='db'?db:n==='user'?{id:async()=>u.uid,isOwner:async()=>{const r=fs.doc('config/admin');let d=await r.get();
+if(!d.exists){try{await r.set({uid:u.uid})}catch(e){}d=await r.get()}return d.exists&&d.data().uid===u.uid}}:n==='downloads'?dl:null}}}
 </script>
 <script>
 if(!window.claude?.use){let M={};try{M=JSON.parse(localStorage.getItem('pengawas')||'{}')}catch(e){}

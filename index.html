@@ -53,7 +53,12 @@ const btn=document.createElement('button');btn.type='button';btn.textContent='Ma
 btn.onclick=()=>au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert('Gagal masuk: '+e.message));box.append(btn);
 const out=document.createElement('button');out.type='button';out.textContent='Keluar akun';out.style.cssText='position:fixed;right:10px;top:10px;z-index:40;display:none';out.onclick=()=>au.signOut().then(()=>location.reload());
 document.addEventListener('DOMContentLoaded',()=>document.body.append(box,out));
-const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.onAuthStateChanged(u=>{box.style.display=u?'none':'grid';out.style.display=u?'block':'none';if(u)ok(u)})));
+const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.onAuthStateChanged(u=>{box.style.display=u?'none':'grid';out.style.display=u?'block':'none';if(u){ok(u);watch(u)}})));
+// pengawas yang aksesnya dicabut dikembalikan ke layar login
+let watching;function watch(u){if(watching)return;const key='terhubung:'+u.uid;
+watching=fs.collection('names').onSnapshot(s=>{if(s.metadata.fromCache)return;
+if(s.docs.some(d=>un(d.data()).uid===u.uid))localStorage.setItem(key,'1');
+else if(localStorage.getItem(key)){localStorage.removeItem(key);au.signOut().then(()=>location.reload())}})};
 const db={doc:p=>({get:async()=>{const d=await fs.doc(p).get();return{exists:d.exists,data:()=>un(d.data())}},set:v=>fs.doc(p).set({j:JSON.stringify(v)}),delete:()=>fs.doc(p).delete()}),
 collection:p=>({get:async()=>({docs:(await fs.collection(p).get()).docs.map(d=>({id:d.id,data:()=>un(d.data())}))})})};
 const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=filename;document.body.append(a);a.click();a.remove()}};
@@ -302,11 +307,12 @@ note((done.length?`Tersinkron: ${done.join('; ')}.`:'Belum ada rapor yang tersin
 async function adm(v){const req=Object.entries(claims).filter(([,c])=>!c.no&&names[c.nid]&&!names[c.nid].uid),list=Object.entries(names).filter(([,n])=>!n.blank);
 let ps={};try{ps=await user.profiles(req.map(r=>r[0]))}catch(e){}
 v.innerHTML=`<p><button class="p" data-a="demo">Lihat contoh isian lengkap</button></p><h3>Menunggu persetujuan (${req.length})</h3>`+(req.length?table(['Akun','Memilih nama','Keputusan'],req.map(([id,c])=>[esc((ps[id]?.name||'Perangkat pengawas')+(c.note?' · '+c.note:'')),esc(names[c.nid].name),`<button class="p" data-a="ok" data-k="${esc(id)}">Setujui</button> <button data-a="no" data-k="${esc(id)}">Tolak</button>`])):'<p class="mut">Tidak ada permintaan.</p>')+
-`<form class="card" id="d"><h3>Daftarkan nama pengawas</h3><p class="mut">Cukup nama. Sekolah binaan diisi sendiri oleh pengawas setelah masuk dan Anda setujui.</p><p><input name="n" placeholder="Nama pengawas" size="40" required></p><button class="p">Daftarkan</button></form><br>`+
+`<form class="card" id="d"><h3>Daftarkan nama pengawas</h3><p class="mut">Cukup nama. Sekolah binaan diisi sendiri oleh pengawas setelah masuk dan Anda setujui.</p><p><input name="n" placeholder="Nama pengawas" size="40" required></p><button class="p">Daftarkan</button><h3>Nama terdaftar (${list.length})</h3>${list.length?`<ol>${list.map(([,n])=>`<li>${String(n.name).replace(/&/g,'&amp;').replace(/</g,'&lt;')} <span class="mut">(${n.uid?'sudah terhubung ke akun':'belum terhubung'})</span></li>`).join('')}</ol>`:'<p class="mut">Belum ada nama terdaftar.</p>'}</form><br>`+
 table(['Nama','Status','Kelola'],list.map(([k,n])=>[esc(n.name),n.uid?'Aktif':'Belum dipakai',`<button data-a="see" data-k="${esc(k)}">Buka program</button> ${n.uid?`<button data-a="off" data-k="${esc(k)}">Cabut akses</button> `:''}<button data-a="del" data-k="${esc(k)}">Hapus</button>`]));
 $('#d').onsubmit=async e=>{e.preventDefault();const f=e.target,id=crypto.randomUUID(),n={name:f.n.value.trim(),uid:null};if(n.name&&await save('names/'+id,n)){names[id]=n;draw();note(n.name+' terdaftar. Minta pengawas masuk dan memilih namanya.')}};
+if(list.some(([,n])=>n.uid))v.insertAdjacentHTML('beforeend','<p><button type="button" data-a="offall">Kembalikan semua pengawas ke login</button></p>');
 v.onclick=async e=>{const {a,k}=e.target.dataset;if(!a)return;
-if((a==='del'||a==='off')&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Klik lagi untuk yakin';return}
+if((a==='del'||a==='off'||a==='offall')&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Klik lagi untuk yakin';return}
 if(a==='see')return open(k);
 if(a==='demo'){const id='contoh';if(!names[id]?.uid){const path='progress/n-contoh';if((await one(path))?.v!==2){
 const A='SMP Contoh 1',B='SMP Contoh 2',m={};EX.note.forEach((x,i)=>m[i]={done:true,note:x+' di kedua sekolah binaan'});
@@ -322,6 +328,7 @@ for(const t of ['r','y','k','f']){const pr=await col(`progress/${sid}/${t}`);for
 if(await save('names/'+id,{...names[id],uid:k,old:null}))await save('claims/'+k,null)}
 if(a==='no')await save('claims/'+k,{...claims[k],no:true});
 if(a==='off')await save('names/'+k,{...names[k],uid:null,old:names[k].uid});
+if(a==='offall')for(const [i,p] of list)if(p.uid&&!await save('names/'+i,{...p,uid:null,old:p.uid}))break;
 if(a==='del'&&await save('names/'+k,null)&&who===k)who=null;
 await load();draw()}}
 function opt(v){v.innerHTML=`<form class="card" id="o">${[['title','Judul dashboard'],['org','Nama dinas / instansi'],['news','Pengumuman untuk pengawas'],['kadis','Nama Kepala Dinas'],['nipk','NIP Kepala Dinas'],['kota','Kota penandatanganan'],['hukum','Dasar hukum tambahan untuk semua pengawas (satu per baris)']].map(([k,l])=>`<p><label>${l}<br><textarea name="${k}" rows="${k==='news'||k==='hukum'?3:1}">${esc(set[k])}</textarea></label></p>`).join('')}<p><label>Tahun yang dibuka pertama <input name="year" type="number" min="2027" max="2045" value="${set.year||2027}"></label></p><button class="p">Simpan pengaturan</button></form>`;

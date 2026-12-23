@@ -111,7 +111,7 @@ const mine=()=>Object.keys(names).find(k=>names[k].uid===me);
 const uidOf=()=>names[who]?.uid||'n-'+who;
 async function load(){names=await col('names');set=await one('config/main')||{};
 if(boss)claims=await col('claims');else{const c=await one('claims/'+me);claims=c?{[me]:c}:{};who=mine()||null}}
-async function open(k){who=k;prog={};const u=uidOf();prog=await col('progress/'+u+'/y');prof=await one('progress/'+u)||{};prof.old={...(prof.rapor&&{rapor:prof.rapor}),...(prof.pbd&&{pbd:prof.pbd})};jur=await col('progress/'+u+'/k');fcache={};const rs=await col('progress/'+u+'/r');for(const y in rs){prof.rapor={...prof.rapor,[y]:rs[y].rapor};prof.pbd={...prof.pbd,[y]:rs[y].pbd}}if(prof.nama)names[k]={...names[k],name:prof.nama};tab=schools().length?'prog':'bina';draw()}
+async function bukaProgram(k){who=k;prog={};const u=uidOf();prog=await col('progress/'+u+'/y');prof=await one('progress/'+u)||{};prof.old={...(prof.rapor&&{rapor:prof.rapor}),...(prof.pbd&&{pbd:prof.pbd})};jur=await col('progress/'+u+'/k');fcache={};const rs=await col('progress/'+u+'/r');for(const y in rs){prof.rapor={...prof.rapor,[y]:rs[y].rapor};prof.pbd={...prof.pbd,[y]:rs[y].pbd}}if(prof.nama)names[k]={...names[k],name:prof.nama};tab=schools().length?'prog':'bina';draw()}
 const pct=y=>Math.round(Object.values(prog[y]?.m||{}).filter(x=>x.done).length/12*100);
 const head=()=>`<div class="row hero"><div><h1>${esc(set.title||'Program Pengawas Sekolah')}</h1><span class="mut">${esc(set.org||'2027–2045 · PAUD, SD, SMP')}</span></div><span class="sp"></span><button id="th">Ganti tema</button></div>${set.news?`<p class="card done"><b>Pengumuman:</b> ${esc(set.news)}</p>`:''}`;
 function theme(){const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.th=r.dataset.theme}catch(e){}}
@@ -119,7 +119,7 @@ function gate(){const c=claims[me],free=Object.entries(names).filter(([,n])=>!n.
 let h;if(c&&!c.no&&names[c.nid])h=`<h3>Menunggu persetujuan</h3><p>Permintaan sebagai <b>${esc(names[c.nid].name)}</b> sudah dikirim ke admin.</p><button id="re">Periksa lagi</button><button id="cx">Batalkan</button>`;
 else h=`<h3>Pilih nama Anda</h3>${c?.no?'<p>Permintaan sebelumnya ditolak admin. Pilih nama yang sesuai.</p>':''}${free.length?`<p><input id="kn" size="40" placeholder="Keterangan untuk admin (nomor HP atau NIP)"></p><select id="nm">${free.map(([k,n])=>`<option value="${esc(k)}">${esc(n.name)}</option>`).join('')}</select><button class="p" id="go">Kirim ke admin</button>`:'<p>Belum ada nama yang tersedia. Kemungkinan: admin belum mendaftarkan nama Anda, nama sudah dipakai akun lain (minta admin menekan Cabut akses), atau Anda membuka versi di perangkat lain yang datanya terpisah.</p>'}`;
 app.innerHTML=head()+`<div class="card login">${h}${window.claude?.local?'<p><small>Peringatan: versi ini menyimpan data hanya di browser ini, sehingga nama yang didaftarkan admin di perangkat lain tidak akan muncul. Gunakan versi Claude untuk banyak pengawas.</small></p>':''}</div>`;$('#th').onclick=theme;
-const redo=async()=>{await load();who?open(who):gate()};
+const redo=async()=>{await load();who?bukaProgram(who):gate()};
 if($('#go'))$('#go').onclick=async()=>{if(await save('claims/'+me,{nid:$('#nm').value,note:$('#kn').value.trim()}))redo()};
 if($('#re'))$('#re').onclick=redo;if($('#cx'))$('#cx').onclick=async()=>{if(await save('claims/'+me,null))redo()}}
 function draw(){if(boss){for(const l of ['PAUD','SD','SMP'])names['_'+l]={name:'................',level:l,uid:null,blank:true};if(!names[who]||names[who].blank){who=Object.keys(names).find(k=>!names[k].blank)||'_SD';prog={};prof={}}}
@@ -128,7 +128,7 @@ app.innerHTML=`<div class="app"><aside class="side"><div class="brand">${esc(set
 $('#th').onclick=theme;
 app.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{year=+b.dataset.y;draw()});
 app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tab=b.dataset.t;draw()});
-if($('#who'))$('#who').onchange=async e=>{const t=tab;await open(e.target.value);tab=t;draw()};
+if($('#who'))$('#who').onchange=async e=>{const t=tab;await bukaProgram(e.target.value);tab=t;draw()};
 if(['prog','res','lap'].includes(tab)&&u&&!u.blank)syncButton();
 ({adm,opt,cfg,rap,jur:jurTab,pm:pmTab,res,lap,prog:program,mutu,siklus,bina})[tab]($('#v'))}
 function syncButton(){const b=document.createElement('button');b.textContent='Sinkronkan isian contoh ke kolom kosong';$('#v').before(b);
@@ -292,7 +292,7 @@ function jurTab(v){const sc=schools();if(!sc.length){v.innerHTML='<p class="card
 v.innerHTML=`<form class="card" id="jf"><h3 id="jh">Catat kegiatan pembinaan</h3><div class="row"><select name="s">${sc.map(s=>`<option>${esc(s)}</option>`).join('')}</select><input type="date" name="d" required><select name="j">${JENIS.map(j=>`<option>${j}</option>`).join('')}</select></div><textarea name="u" rows="4" placeholder="Uraian kegiatan dan hasil" required></textarea><textarea name="t" rows="2" placeholder="Tindak lanjut"></textarea><p><label>Foto atau dokumen PDF<br><input type="file" name="f" multiple accept="image/*,application/pdf"></label><br><small>Foto otomatis dikecilkan. PDF maksimal sekitar ${Math.floor(FMAX/1.34/1000)} KB per berkas.</small></p><button class="p">Simpan kegiatan</button> <button type="button" id="jc" hidden>Batal ubah</button></form><br><div class="grid" id="jl"></div>`;
 const f=$('#jf'),F=n=>f.querySelector(`[name=${n}]`);F('d').value=new Date().toISOString().slice(0,10);
 const list=async()=>{const L=sorted().reverse();$('#jl').innerHTML=L.map(([id,e])=>`<article class="card" data-e="${id}"><b>${esc(e.s)}</b><br><small>${tgl(e.date)} · ${esc(e.j)}</small><p>${esc(e.u)}</p>${e.t?`<p><small>Tindak lanjut:</small> ${esc(e.t)}</p>`:''}<div class="th"></div><button data-a="ub">Ubah</button> <button data-a="hp">Hapus</button></article>`).join('')||'<p class="mut">Belum ada kegiatan pada tahun ini.</p>';
-for(const [id,e] of L){const box=$(`[data-e="${id}"] .th`);for(const x of e.files||[]){const d=await getFile(x.id);if(!d||!box)continue;if(x.type==='img'){const i=new Image();i.src=d.data;i.width=110;i.style.cssText='margin:3px;border-radius:6px';box.append(i)}else{const b=document.createElement('button');b.textContent='PDF: '+x.name;b.onclick=()=>dl?dl.save({filename:x.name,data:blobOf(d.data)}).catch(()=>{}):open(URL.createObjectURL(blobOf(d.data)));box.append(b)}}}};
+for(const [id,e] of L){const box=$(`[data-e="${id}"] .th`);for(const x of e.files||[]){const d=await getFile(x.id);if(!d||!box)continue;if(x.type==='img'){const i=new Image();i.src=d.data;i.width=110;i.style.cssText='margin:3px;border-radius:6px';box.append(i)}else{const b=document.createElement('button');b.textContent='PDF: '+x.name;b.onclick=()=>dl?dl.save({filename:x.name,data:blobOf(d.data)}).catch(()=>{}):window.open(URL.createObjectURL(blobOf(d.data)));box.append(b)}}}};
 f.onsubmit=async e=>{e.preventDefault();const b=f.querySelector('.p');b.disabled=true;const eid=edit||crypto.randomUUID(),en={...jur[eid],s:F('s').value,date:F('d').value,j:F('j').value,u:F('u').value.trim(),t:F('t').value.trim(),files:[...(jur[eid]?.files||[])]},skip=[];
 for(const file of F('f').files){try{const pdf=file.type==='application/pdf',r=pdf?await toPdfFile(file):await toImg(file),id=crypto.randomUUID();if(!await save(`progress/${uidOf()}/f/${id}`,{name:file.name,type:pdf?'pdf':'img',...r}))throw 0;fcache[id]={data:r.data};en.files.push({id,name:file.name,type:pdf?'pdf':'img',w:r.w,h:r.h})}catch(x){skip.push(file.name)}}
 if(await save(`progress/${uidOf()}/k/${eid}`,en)){jur[eid]=en;jurTab(v);note('Kegiatan tersimpan.'+(skip.length?` Tidak terunggah (terlalu besar atau tidak terbaca): ${skip.join(', ')}.`:''))}else b.disabled=false};
@@ -321,7 +321,7 @@ $('#d').onsubmit=async e=>{e.preventDefault();const f=e.target,id=crypto.randomU
 if(list.some(([,n])=>n.uid))v.insertAdjacentHTML('beforeend','<p><button type="button" data-a="offall">Kembalikan semua pengawas ke login</button></p>');
 v.onclick=async e=>{const {a,k}=e.target.dataset;if(!a)return;
 if((a==='del'||a==='off'||a==='offall')&&!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Klik lagi untuk yakin';return}
-if(a==='see')return open(k);
+if(a==='see')return bukaProgram(k);
 if(a==='demo'){const id='contoh';if(!names[id]?.uid){const path='progress/n-contoh';if((await one(path))?.v!==2){
 const A='SMP Contoh 1',B='SMP Contoh 2',m={};EX.note.forEach((x,i)=>m[i]={done:true,note:x+' di kedua sekolah binaan'});
 const sem=(c,k,t)=>({c,k,t}),txt={an:EX.an,tutup:EX.tutup};
@@ -329,7 +329,7 @@ for(const p of ['0','1','2']){txt['an'+p]='Pendampingan berjalan sesuai jadwal. 
 const s={1:{[A]:sem('Komunitas belajar berjalan dua kali sebulan','Pemanfaatan data asesmen belum merata','Coaching analisis hasil asesmen'),[B]:sem('RKT dan RKAS sudah selaras dengan prioritas rapor','Waktu observasi kelas terbatas','Susun jadwal observasi tetap')},2:{[A]:sem('Guru menggunakan asesmen awal untuk merancang pembelajaran','Diferensiasi belum konsisten','Berbagi praktik baik di MGMP'),[B]:sem('Observasi kelas terjadwal dan ditindaklanjuti','Refleksi tertulis belum rutin','Sediakan format refleksi sederhana')}};
 const ok=await save(path,{v:2,schools:A+'\n'+B,nip:'000000000000000000 (contoh)',jab:'Pengawas Ahli Madya',rapor:{2027:{[A]:'A.1 | Kemampuan Literasi | Sedang | 62% | Naik 4\nA.2 | Kemampuan Numerasi | Kurang | 38% | Turun 3\nD.1 | Kualitas Pembelajaran | Sedang | 61 | Naik 2',[B]:'A.1 | Kemampuan Literasi | Baik | 78% | Naik 6\nA.2 | Kemampuan Numerasi | Sedang | 55% | Naik 5\nD.2 | Refleksi Pembelajaran | Sedang | 58 | Turun 2'}},pbd:{2027:{[A]:[{i:'A.2 Kemampuan Numerasi',a:'Pembelajaran numerasi belum kontekstual',b:'Lokakarya numerasi lintas mata pelajaran'}],[B]:[{i:'D.2 Refleksi Pembelajaran',a:'Refleksi guru belum terjadwal',b:'Komunitas belajar terjadwal'}]}}})
 &&await save(path+'/y/2027',{m,s,txt})&&await save('names/'+id,{name:'Contoh Pengawas',level:'SMP',uid:null});if(!ok)return;await load()}}
-year=2027;per='1';await open(id);tab='lap';return draw()}
+year=2027;per='1';await bukaProgram(id);tab='lap';return draw()}
 if(a==='ok'){const id=claims[k].nid;await load();if(!claims[k]||!names[id]||names[id].uid)return draw();
 for(const sid of ['n-'+id,names[id].old].filter(Boolean)){const pre=await one('progress/'+sid);if(pre&&!await one('progress/'+k))await save('progress/'+k,pre);
 for(const t of ['r','y','k','f']){const pr=await col(`progress/${sid}/${t}`);for(const y in pr)if(!await one(`progress/${k}/${t}/${y}`))await save(`progress/${k}/${t}/${y}`,pr[y])}}
@@ -351,5 +351,5 @@ new MutationObserver(examples).observe(app,{childList:true,subtree:true});
 db=await window.claude?.use('db');user=await window.claude?.use('user');dl=await window.claude?.use('downloads');me=user&&await user.id();
 if(!db||!me){app.textContent='Masuk ke akun Claude Anda, lalu buka lagi halaman ini.';return}
 boss=await user.isOwner();await load();year=+set.year||2027;
-if(boss){tab='adm';draw()}else who?open(who):gate()}catch(e){app.textContent='Data belum bisa dimuat. Muat ulang atau hubungi admin.'}})();
+if(boss){tab='adm';draw()}else who?bukaProgram(who):gate()}catch(e){app.textContent='Data belum bisa dimuat. Muat ulang atau hubungi admin.'}})();
 </script></body></html>

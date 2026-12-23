@@ -44,16 +44,16 @@ input,select,textarea{border-radius:10px}textarea{margin:4px 0 10px;line-height:
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 // ===== ISI BAGIAN INI =====
-const FIREBASE_CONFIG={apiKey:"",authDomain:"",projectId:"",appId:""};
+const FIREBASE_CONFIG={apiKey:"AIzaSyDB8xshyQVDvx9IjZm-JuJVWB9m67nDouE",authDomain:"program-pengawas2.firebaseapp.com",projectId:"program-pengawas2",appId:"1:211443741471:web:50676136a0c04fb3a9b62a"};
 // ==============================
 if(FIREBASE_CONFIG.apiKey){window.__fb=true;firebase.initializeApp(FIREBASE_CONFIG);
 const au=firebase.auth(),fs=firebase.firestore(),un=d=>d.j?JSON.parse(d.j):d;
 const box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:50;display:none;place-content:center;background:#1f3d33';
 const btn=document.createElement('button');btn.type='button';btn.textContent='Masuk dengan akun Google';btn.style.cssText='padding:14px 22px;font-size:16px';
-btn.onclick=()=>au.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>alert('Gagal masuk: '+e.message));box.append(btn);
+btn.onclick=()=>au.signInWithPopup(Object.assign(new firebase.auth.GoogleAuthProvider(),{customParameters:{prompt:'select_account'}})).catch(e=>alert('Gagal masuk: '+e.message));box.append(btn);
 const out=document.createElement('button');out.type='button';out.textContent='Keluar akun';out.style.cssText='position:fixed;right:10px;top:10px;z-index:40;display:none';out.onclick=()=>au.signOut().then(()=>location.reload());
 document.addEventListener('DOMContentLoaded',()=>document.body.append(box,out));
-const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.onAuthStateChanged(u=>{box.style.display=u?'none':'grid';out.style.display=u?'block':'none';if(u){ok(u);watch(u)}})));
+const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.setPersistence(firebase.auth.Auth.Persistence.NONE).then(()=>au.signOut()).then(()=>au.onAuthStateChanged(u=>{box.style.display=u?'none':'grid';out.style.display=u?'block':'none';if(u){ok(u);watch(u)}}))));
 // pengawas yang aksesnya dicabut dikembalikan ke layar login
 let watching;function watch(u){if(watching)return;const key='terhubung:'+u.uid;
 watching=fs.collection('names').onSnapshot(s=>{if(s.metadata.fromCache)return;
@@ -66,6 +66,8 @@ window.claude={use:async n=>{const u=await login;return n==='db'?db:n==='user'?{
 if(!d.exists){try{await r.set({uid:u.uid})}catch(e){}d=await r.get()}return d.exists&&d.data().uid===u.uid}}:n==='downloads'?dl:null}}}
 </script>
 <script>
+if(!window.claude?.use&&location.protocol.startsWith('http')){window.claude={use:()=>new Promise(()=>{})};
+document.addEventListener('DOMContentLoaded',()=>document.body.innerHTML='<p style="padding:24px">Login belum aktif: FIREBASE_CONFIG di index.html belum diisi.</p>')}
 if(!window.claude?.use){let M={};try{M=JSON.parse(localStorage.getItem('pengawas')||'{}')}catch(e){}
 const put=(p,v)=>{const N={...M};v===undefined?delete N[p]:N[p]=JSON.parse(JSON.stringify(v));try{localStorage.setItem('pengawas',JSON.stringify(N))}catch(e){if(e.name==='QuotaExceededError')throw e}M=N};
 const db={doc:p=>({get:async()=>({exists:p in M,data:()=>M[p]}),set:async v=>put(p,v),delete:async()=>put(p)}),

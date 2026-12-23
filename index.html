@@ -59,7 +59,7 @@ btn.addEventListener('click',()=>{info.textContent='';setTimeout(()=>{if(!au.cur
 info.textContent='Login belum selesai. Cari jendela Google lewat Alt+Tab, izinkan pop-up, atau kirim tangkapan layar jendela tersebut ke admin.'}},30000)});
 const out=document.createElement('button');out.type='button';out.textContent='Keluar akun';out.style.cssText='position:fixed;right:10px;top:10px;z-index:40;display:none';out.onclick=()=>au.signOut().then(()=>location.reload());
 document.addEventListener('DOMContentLoaded',()=>document.body.append(box,out));
-const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.setPersistence(firebase.auth.Auth.Persistence.SESSION).then(()=>au.signOut()).then(()=>au.onAuthStateChanged(u=>{box.style.display=u?'none':'grid';out.style.display=u?'block':'none';if(u){ok(u);watch(u)}}))));
+const login=new Promise(ok=>document.addEventListener('DOMContentLoaded',()=>au.setPersistence(firebase.auth.Auth.Persistence.LOCAL).then(()=>au.onAuthStateChanged(u=>{box.style.display=u?'none':'grid';out.style.display=u?'block':'none';if(u){ok(u);watch(u)}}))));
 // pengawas yang aksesnya dicabut dikembalikan ke layar login
 let watching;function watch(u){if(watching)return;const key='terhubung:'+u.uid;
 watching=fs.collection('names').onSnapshot(s=>{if(s.metadata.fromCache)return;
